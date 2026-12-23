@@ -1364,3 +1364,23 @@ assert('Array.try_convert') do
   def obj.to_ary; raise "not to be called"; end
   assert_nil Array.try_convert(obj)
 end
+
+assert('Array#find, #rfind and #reverse_each follow the size of the receiver') do
+  a = [1, 2, 3, 4]
+  seen = []
+  assert_nil(a.find {|x| seen << x; a.pop if x == 2; false })
+  assert_equal([1, 2, 3], seen)
+
+  a = [1, 2]
+  assert_equal(3, a.find {|x| a.push(3) if x == 2; x == 3 })
+
+  a = [1, 2, 3, 4]
+  seen = []
+  assert_nil(a.rfind {|x| seen << x; a.pop(3) if x == 3; false })
+  assert_equal([4, 3, 1], seen)
+
+  a = [1, 2, 3, 4]
+  seen = []
+  assert_same(a, a.reverse_each {|x| seen << x; a.clear if x == 3 })
+  assert_equal([4, 3], seen)
+end

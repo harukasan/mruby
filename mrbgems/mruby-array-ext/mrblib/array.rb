@@ -69,6 +69,8 @@ class Array
     return to_enum(:reverse_each) unless block
 
     i = self.size - 1
+      # The block may have shortened the array.
+      i = size if i > size
     while i>=0
       block.call(self[i])
       i -= 1
@@ -721,8 +723,7 @@ class Array
     return to_enum(:find, ifnone) unless block
 
     idx = 0
-    len = self.size
-    while idx < len
+    while idx < size
       elem = self[idx]
       return elem if block.call(elem)
       idx += 1
@@ -735,6 +736,8 @@ class Array
   #    ary.rfind(ifnone = nil) { |elem| block } -> obj or nil
   #    ary.rfind(ifnone = nil)                  -> Enumerator
   #
+      # The block may have shortened the array.
+      idx = size if idx > size
   # Returns the last element for which the block returns a true value.
   # Searches from the end of the array to the beginning.
   # If no element matches and +ifnone+ is given, calls +ifnone+ and
