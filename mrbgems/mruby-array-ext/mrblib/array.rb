@@ -165,12 +165,19 @@ class Array
       # A run of zero elements assigns nothing below, so nothing on this path
       # asks whether the receiver may be written to. __fill_exec answers for
       # the value form. Asked before the block runs, as CRuby does.
+      # The array is extended before the block runs, as in CRuby.
+      stop = start + length
+      __fill_exec(size, stop - size, nil) if length >= 0 && stop > size
+
       __check_frozen
 
       # Block-based filling in Ruby
       i = start
-      while i < start + length
-        self[i] = block.call(i)
+      while i < stop
+        val = block.call(i)
+        # The block may have shortened the array, which is not grown back.
+        break if i >= size
+        self[i] = val
         i += 1
       end
     else

@@ -1384,3 +1384,21 @@ assert('Array#find, #rfind and #reverse_each follow the size of the receiver') d
   assert_same(a, a.reverse_each {|x| seen << x; a.clear if x == 3 })
   assert_equal([4, 3], seen)
 end
+
+assert('Array#fill with a block that sees the receiver') do
+  a = [1, 2]
+  sizes = []
+  a.fill(1, 3) {|i| sizes << a.size; i * 10 }
+  assert_equal([4, 4, 4], sizes)
+  assert_equal([1, 10, 20, 30], a)
+
+  a = [1, 2, 3]
+  assert_equal([2, 4, 6], a.fill {|i| a[i] * 2 })
+
+  a = [1, 2, 3, 4]
+  a.fill {|i| a.pop if i == 1; i }
+  assert_equal([0, 1, 2], a)
+
+  assert_equal([1, nil, nil], [1].fill(3, 0) { 9 })
+  assert_equal([1], [1].fill(3, -1) { 9 })
+end
