@@ -993,3 +993,13 @@ assert('Array#shift refuses a negative count of an empty array') do
   assert_raise(ArgumentError) { [].shift(-1) }
   assert_raise(ArgumentError) { [1].shift(-1) }
 end
+
+assert('Array#[]= reads its length from the second argument') do
+  a = [1, 2, 3, 4]
+  assert_raise(TypeError) { a[0, nil] = 9 }
+  assert_raise(TypeError) { a[1, nil] = [9] }
+  assert_raise(TypeError) { a[1, "1"] = 9 }
+  assert_equal([1, 2, 3, 4], a)
+  a[1, 2] = 9
+  assert_equal([1, 9, 4], a)
+end
