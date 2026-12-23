@@ -988,3 +988,8 @@ assert('Array grown from an odd capacity stops at the length limit') do
   assert_raise(ArgumentError) { 61073.times { a << 1 } }
   assert_equal 131072, a.size
 end
+
+assert('Array#shift refuses a negative count of an empty array') do
+  assert_raise(ArgumentError) { [].shift(-1) }
+  assert_raise(ArgumentError) { [1].shift(-1) }
+end
