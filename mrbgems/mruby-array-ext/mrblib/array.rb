@@ -67,10 +67,10 @@ class Array
     return to_enum(:reverse_each) unless block
 
     i = self.size - 1
-      # The block may have shortened the array.
-      i = size if i > size
     while i>=0
       block.call(self[i])
+      # The block may have shortened the array.
+      i = size if i > size
       i -= 1
     end
     self
@@ -163,11 +163,11 @@ class Array
       # A run of zero elements assigns nothing below, so nothing on this path
       # asks whether the receiver may be written to. __fill_exec answers for
       # the value form. Asked before the block runs, as CRuby does.
+      __check_frozen
+
       # The array is extended before the block runs, as in CRuby.
       stop = start + length
       __fill_exec(size, stop - size, nil) if length >= 0 && stop > size
-
-      __check_frozen
 
       # Block-based filling in Ruby
       i = start
@@ -206,16 +206,8 @@ class Array
   def delete_if(&block)
     return to_enum(:delete_if) unless block
 
-    result = []
-    idx = 0
-    len = size
-    while idx < len
-      elem = self[idx]
-      result << elem unless block.call(elem)
-      idx += 1
-    end
-
-    self.replace(result)
+    __filter(false, &block)
+    self
   end
 
   ##
@@ -235,25 +227,33 @@ class Array
 
   def reject!(&block)
     return to_enum(:reject!) unless block
-    # Rejecting nothing skips the `replace` below, which is what would
-    # otherwise refuse a frozen receiver.
-    __check_frozen
 
-    result = []
-    idx = 0
-    len = size
-    while idx < len
-      elem = self[idx]
-      result << elem unless block.call(elem)
-      idx += 1
-    end
-
-    return nil if len == result.size
-
-    self.replace(result)
+    __filter(false, &block) ? self : nil
   end
 
+  # Keeps the elements for which the truth of the block is `keep`, and tells
+  # whether any was removed. The elements kept are moved up in place as the walk
+  # goes, so what the block does to the array is not lost, and those the walk
+  # did not reach stay when the block leaves by `break` or an exception.
+  def __filter(keep)
+    # Asked before the block runs, and also when nothing is removed.
+    __check_frozen
 
+    idx = kept = 0
+    begin
+      while idx < size
+        elem = self[idx]
+        if yield(elem) ? keep : !keep
+          self[kept] = elem if kept != idx
+          kept += 1
+        end
+        idx += 1
+      end
+    ensure
+      self[kept, idx - kept] = [] if kept < idx && kept < size
+    end
+    kept < idx
+  end
 
   ##
   #  call-seq:
@@ -382,16 +382,8 @@ class Array
   def keep_if(&block)
     return to_enum(:keep_if) unless block
 
-    result = []
-    idx = 0
-    len = size
-    while idx < len
-      elem = self[idx]
-      result << elem if block.call(elem)
-      idx += 1
-    end
-
-    self.replace(result)
+    __filter(true, &block)
+    self
   end
 
   ##
@@ -410,22 +402,8 @@ class Array
 
   def select!(&block)
     return to_enum(:select!) unless block
-    # Keeping every element skips the `replace` below, which is what would
-    # otherwise refuse a frozen receiver.
-    __check_frozen
 
-    result = []
-    idx = 0
-    len = size
-    while idx < len
-      elem = self[idx]
-      result << elem if block.call(elem)
-      idx += 1
-    end
-
-    return nil if len == result.size
-
-    self.replace(result)
+    __filter(true, &block) ? self : nil
   end
 
   ##
@@ -741,8 +719,6 @@ class Array
   #    ary.rfind(ifnone = nil) { |elem| block } -> obj or nil
   #    ary.rfind(ifnone = nil)                  -> Enumerator
   #
-      # The block may have shortened the array.
-      idx = size if idx > size
   # Returns the last element for which the block returns a true value.
   # Searches from the end of the array to the beginning.
   # If no element matches and +ifnone+ is given, calls +ifnone+ and
@@ -760,6 +736,8 @@ class Array
     while idx >= 0
       elem = self[idx]
       return elem if block.call(elem)
+      # The block may have shortened the array.
+      idx = size if idx > size
       idx -= 1
     end
     ifnone&.call

@@ -1410,3 +1410,47 @@ assert('Array#uniq with a block walks the receiver') do
   c = Class.new(Array)
   assert_equal(Array, c.new([1, 1]).uniq {|x| x }.class)
 end
+
+assert('Array#delete_if and its kin keep what the block does to the receiver') do
+  {delete_if: false, reject!: false, keep_if: true, select!: true, filter!: true}.each do |meth, keep|
+    a = [1, 2, 3]
+    a.__send__(meth) {|x| a.push(9) if x == 1; (x != 2) == keep }
+    assert_equal([1, 3, 9], a, meth.to_s)
+
+    a = [1, 2, 3, 4]
+    seen = []
+    a.__send__(meth) {|x| seen << x; a.clear if x == 2; keep }
+    assert_equal([1, 2], seen, meth.to_s)
+  end
+end
+
+assert('Array#delete_if and its kin, left midway') do
+  {delete_if: false, reject!: false, keep_if: true, select!: true}.each do |meth, keep|
+    a = [1, 2, 3, 4, 5]
+    assert_equal(:out, a.__send__(meth) {|x| break :out if x == 4; (x != 2) == keep }, meth.to_s)
+    assert_equal([1, 3, 4, 5], a, meth.to_s)
+
+    a = [1, 2, 3, 4, 5]
+    assert_raise(RuntimeError) { a.__send__(meth) {|x| raise "out" if x == 4; (x != 2) == keep } }
+    assert_equal([1, 3, 4, 5], a, meth.to_s)
+  end
+end
+
+assert('Array#delete_if and its kin, results') do
+  a = [1, 2]
+  assert_same(a, a.delete_if { false })
+  assert_same(a, a.keep_if { true })
+  assert_nil(a.reject! { nil })
+  assert_nil(a.select! { 1 })
+  assert_same(a, a.reject! {|x| x == 1 })
+  assert_equal([2], a)
+  assert_same(a, a.select! { nil })
+  assert_equal([], a)
+
+  called = false
+  [:delete_if, :reject!, :keep_if, :select!].each do |meth|
+    assert_raise(FrozenError) { [1].freeze.__send__(meth) { called = true } }
+    assert_raise(FrozenError) { [].freeze.__send__(meth) { called = true } }
+  end
+  assert_false(called)
+end
