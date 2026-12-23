@@ -165,10 +165,17 @@ class Array
       # the value form. Asked before the block runs, as CRuby does.
       __check_frozen
 
+      # The array is extended before the block runs, as in CRuby.
+      stop = start + length
+      __fill_exec(size, stop - size, nil) if length >= 0 && stop > size
+
       # Block-based filling in Ruby
       i = start
-      while i < start + length
-        self[i] = block.call(i)
+      while i < stop
+        val = yield(i)
+        # The block may have shortened the array, which is not grown back.
+        break unless self[i] || i < size
+        self[i] = val
         i += 1
       end
     else
