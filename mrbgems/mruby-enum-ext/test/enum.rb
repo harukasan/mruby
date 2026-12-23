@@ -484,3 +484,26 @@ assert("Array#minmax keeps the pair it returns out of reach") do
   assert_equal [1, 3], r.map(&:v)
   assert_false seen.any? { |x| x.equal?(r) }
 end
+
+assert("Array#sort_by returns the elements it walked") do
+  a = [3, 1, 2]
+  assert_equal([1, 2, 3], a.sort_by {|x| a[0] = 0 if x == 2; x })
+  assert_equal([0, 1, 2], a)
+
+  a = [3, 1, 2]
+  assert_equal([1, 2, 3], a.sort_by {|x| a.clear if x == 2; x })
+
+  a = [3, 1, 2]
+  a.sort_by! {|x| a.clear if x == 2; x }
+  assert_equal([1, 2, 3], a)
+
+  # equal keys keep their order, and the elements are not compared
+  o = Object.new
+  assert_equal([o, nil, 1], [o, nil, 1].sort_by { 0 })
+end
+
+assert("Array#sort_by! asks a frozen receiver before the block runs") do
+  called = false
+  assert_raise(FrozenError) { [1].freeze.sort_by! { called = true } }
+  assert_false(called)
+end
