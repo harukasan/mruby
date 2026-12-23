@@ -60,8 +60,8 @@ class Array
     __check_frozen
 
     idx = 0
-    len = size
-    while idx < len
+    # The block may shorten or lengthen the array, so its size is read each time.
+    while idx < size
       self[idx] = yield(self[idx])
       idx += 1
     end

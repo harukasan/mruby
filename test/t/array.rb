@@ -1003,3 +1003,15 @@ assert('Array#[]= reads its length from the second argument') do
   a[1, 2] = 9
   assert_equal([1, 9, 4], a)
 end
+
+assert('Array#collect! follows the size of the receiver') do
+  a = [1, 2, 3, 4]
+  seen = []
+  a.collect! {|x| seen << x; a.pop if x == 1; x * 10 }
+  assert_equal([1, 2, 3], seen)
+  assert_equal([10, 20, 30], a)
+
+  a = [1, 2]
+  a.map! {|x| a.push(3) if x == 1; x * 10 }
+  assert_equal([10, 20, 30], a)
+end
