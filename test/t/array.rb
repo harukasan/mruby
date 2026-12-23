@@ -1015,3 +1015,12 @@ assert('Array#collect! follows the size of the receiver') do
   a.map! {|x| a.push(3) if x == 1; x * 10 }
   assert_equal([10, 20, 30], a)
 end
+
+assert('Array#sort answers an Array for a subclass') do
+  c = Class.new(Array)
+  a = c.new([3, 1, 2])
+  assert_equal(Array, a.sort.class)
+  assert_equal([1, 2, 3], a.sort)
+  assert_equal([3, 2, 1], a.sort {|x, y| y <=> x })
+  assert_equal([3, 1, 2], a)
+end
