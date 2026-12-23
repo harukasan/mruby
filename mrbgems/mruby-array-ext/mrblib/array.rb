@@ -70,8 +70,14 @@ class Array
 
     i = self.size - 1
     while i>=0
-      block.call(self[i])
-      i -= 1
+      # The block may have shortened the array. The size is asked only where an
+      # element read as nil or false may be past the end.
+      if (elem = self[i]) || i < size
+        yield elem
+        i -= 1
+      else
+        i = size - 1
+      end
     end
     self
   end
@@ -721,10 +727,10 @@ class Array
     return to_enum(:find, ifnone) unless block
 
     idx = 0
-    len = self.size
-    while idx < len
-      elem = self[idx]
-      return elem if block.call(elem)
+    # The block may change the size of the array, which is asked only where an
+    # element read as nil or false may be past the end.
+    while (elem = self[idx]) || idx < size
+      return elem if yield(elem)
       idx += 1
     end
     ifnone&.call
@@ -750,9 +756,13 @@ class Array
 
     idx = self.size - 1
     while idx >= 0
-      elem = self[idx]
-      return elem if block.call(elem)
-      idx -= 1
+      # As in reverse_each, the block may have shortened the array.
+      if (elem = self[idx]) || idx < size
+        return elem if yield(elem)
+        idx -= 1
+      else
+        idx = size - 1
+      end
     end
     ifnone&.call
   end
