@@ -21,16 +21,7 @@ class Array
     __check_frozen
 
     if block
-      hash = {}
-      result = []
-      self.each do |val|
-        key = block.call(val)
-        unless hash.key?(key)
-          hash[key] = true
-          result << val
-        end
-      end
-
+      result = uniq(&block)
       if result.size == self.size
         nil
       else
@@ -56,9 +47,16 @@ class Array
   #
   def uniq(&block)
     if block
-      ary = self.dup
-      ary.uniq!(&block)
-      ary
+      hash = {}
+      result = []
+      self.each do |val|
+        key = block.call(val)
+        unless hash.key?(key)
+          hash[key] = true
+          result << val
+        end
+      end
+      result
     else
       __uniq
     end

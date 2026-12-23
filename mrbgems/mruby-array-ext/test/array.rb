@@ -1402,3 +1402,11 @@ assert('Array#fill with a block that sees the receiver') do
   assert_equal([1, nil, nil], [1].fill(3, 0) { 9 })
   assert_equal([1], [1].fill(3, -1) { 9 })
 end
+
+assert('Array#uniq with a block walks the receiver') do
+  a = [1, 2, 3, 4]
+  assert_equal([1, 2, 3], a.uniq {|x| a.pop if x == 1; x })
+
+  c = Class.new(Array)
+  assert_equal(Array, c.new([1, 1]).uniq {|x| x }.class)
+end
