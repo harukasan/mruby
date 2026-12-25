@@ -1347,6 +1347,19 @@ ary_flatten(mrb_state *mrb, mrb_value self)
 }
 
 /*
+ * Internal method: the smaller of `idx` and the length of the array.
+ * It reads the length itself, so that a `size` a subclass defines is not used.
+ */
+static mrb_value
+ary_clamp_index(mrb_state *mrb, mrb_value self)
+{
+  mrb_int idx = mrb_as_int(mrb, mrb_get_arg1(mrb));
+  mrb_int len = RARRAY_LEN(self);
+
+  return mrb_int_value(mrb, idx < len ? idx : len);
+}
+
+/*
  *  Internal helper for index normalization and bounds checking.
  *  Returns normalized index if in bounds, nil if out of bounds.
  *  Used by Ruby-level array methods.
@@ -1909,6 +1922,7 @@ static const mrb_mt_entry array_ext_rom_entries[] = {
   MRB_MT_ENTRY(ary_uniq_bang,          MRB_SYM_B(__uniq),           MRB_ARGS_NONE()),
   MRB_MT_ENTRY(ary_flatten,            MRB_SYM(flatten),            MRB_ARGS_OPT(1)),
   MRB_MT_ENTRY(ary_flatten_bang,       MRB_SYM_B(flatten),          MRB_ARGS_OPT(1)),
+  MRB_MT_ENTRY(ary_clamp_index,        MRB_SYM(__clamp_index),      MRB_ARGS_REQ(1)),
   MRB_MT_ENTRY(ary_normalize_index,    MRB_SYM(__normalize_index),  MRB_ARGS_REQ(1)),
   MRB_MT_ENTRY(ary_fetch,              MRB_SYM(__fetch),            MRB_ARGS_REQ(3)),
   MRB_MT_ENTRY(ary_insert,             MRB_SYM(insert),             MRB_ARGS_ARG(1,-1)),

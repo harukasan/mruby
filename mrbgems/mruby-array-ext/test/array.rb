@@ -545,6 +545,58 @@ assert("Array#reverse_each") do
   assert_equal [ "d", "c", "b", "a" ], b
 end
 
+assert("Array#reverse_each when the block changes the size") do
+  a = [1, 2, 3, 4, 5]
+  seen = []
+  assert_same a, a.reverse_each {|x| seen << x; a.clear if x == 4 }
+  assert_equal [5, 4], seen
+  assert_equal [], a
+
+  # goes on from the new last element
+  a = [1, 2, 2, 2]
+  seen = []
+  a.reverse_each {|x| seen << x; a.delete(x) if x == 2 }
+  assert_equal [2, 1], seen
+  assert_equal [1], a
+
+  # elements added at the end are not visited
+  a = [1, 2, 3]
+  seen = []
+  a.reverse_each {|x| seen << x; a << 0 }
+  assert_equal [3, 2, 1], seen
+  assert_equal [1, 2, 3, 0, 0, 0], a
+
+  # nil and false are elements, not the end of the array
+  a = [nil, false, nil]
+  seen = []
+  a.reverse_each {|x| seen << x }
+  assert_equal [nil, false, nil], seen
+end
+
+assert("Array#reverse_each does not read past the end of a shortened subclass") do
+  # `[]` returns a default past the end
+  with_default = Class.new(Array) { def [](i); i < size ? super(i) : 0; end }
+  # `[]` raises past the end
+  raising = Class.new(Array) { def [](i); i < size ? super(i) : raise(IndexError); end }
+
+  [with_default, raising].each do |klass|
+    a = klass.new([1, 2, 2, 2])
+    seen = []
+    a.reverse_each {|x| seen << x; a.delete(x) if x == 2 }
+    assert_equal [2, 1], seen
+    assert_equal [1], a.to_a
+  end
+end
+
+assert("Array#reverse_each skips no element when a subclass defines size") do
+  # `size` counts only the elements that are not nil
+  klass = Class.new(Array) { def size; compact.length; end }
+  a = klass.new([1, 2, 3])
+  seen = []
+  a.reverse_each {|x| seen << x; a.replace([nil, 2, nil]) if x == 3 }
+  assert_equal [3, 2, nil], seen
+end
+
 assert("Array#rotate") do
   a = ["a", "b", "c", "d"]
   assert_equal ["b", "c", "d", "a"], a.rotate

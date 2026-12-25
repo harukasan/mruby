@@ -68,10 +68,14 @@ class Array
   def reverse_each(&block)
     return to_enum(:reverse_each) unless block
 
-    i = self.size - 1
-    while i>=0
-      block.call(self[i])
-      i -= 1
+    # The VM reads `ary[idx]` directly; `self[idx]` would be a method call.
+    ary = self
+    idx = size
+    while idx > 0
+      idx -= 1
+      yield(ary[idx])
+      # The block may have shortened the array.
+      idx = __clamp_index(idx)
     end
     self
   end
