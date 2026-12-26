@@ -243,6 +243,20 @@ mrbtest_nofree_cstr(mrb_state *mrb, mrb_value self)
   return mrb_bool_value(valid);
 }
 
+/* Mrbtest.define_const(mod, name, val): mrb_define_const(), which Ruby code
+   cannot reach: Module#const_set goes through mrb_const_set() instead. */
+static mrb_value
+mrbtest_define_const(mrb_state *mrb, mrb_value self)
+{
+  struct RClass *mod;
+  const char *name;
+  mrb_value val;
+
+  mrb_get_args(mrb, "czo", &mod, &name, &val);
+  mrb_define_const(mrb, mod, name, val);
+  return val;
+}
+
 /* Mrbtest.gem_init_by_name(name): mrb_gem_init_by_name() for test/t/mrbgems.rb,
    which checks a gem the build config marked lazy. */
 static mrb_value
@@ -289,6 +303,7 @@ mrb_init_test_driver(mrb_state *mrb, mrb_bool verbose)
 
   struct RClass *mrbtest = mrb_define_module(mrb, "Mrbtest");
   mrb_define_module_function(mrb, mrbtest, "nofree_cstr?", mrbtest_nofree_cstr, MRB_ARGS_NONE());
+  mrb_define_module_function(mrb, mrbtest, "define_const", mrbtest_define_const, MRB_ARGS_REQ(3));
   mrb_define_module_function(mrb, mrbtest, "gem_init_by_name", mrbtest_gem_init_by_name, MRB_ARGS_REQ(1));
   mrb_define_module_function(mrb, mrbtest, "gem_init_by_name_in_frame", mrbtest_gem_init_by_name_in_frame, MRB_ARGS_REQ(1)|MRB_ARGS_REST());
 

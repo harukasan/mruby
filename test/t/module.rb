@@ -2223,3 +2223,13 @@ assert('a module whose initialize does not call super') do
   m.define_method(:a) { :ok }
   assert_equal :ok, included.new.a
 end
+
+assert('mrb_define_const over a constant the VM has cached') do
+  module Test4DefineConstCache
+    def self.read; X; end
+  end
+  Mrbtest.define_const(Test4DefineConstCache, "X", 1)
+  assert_equal 1, Test4DefineConstCache.read
+  Mrbtest.define_const(Test4DefineConstCache, "X", 2)
+  assert_equal 2, Test4DefineConstCache.read
+end
